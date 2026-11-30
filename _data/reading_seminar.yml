@@ -1,0 +1,45 @@
+# =============================================================
+#  Reading Seminar schedule. The Reading Seminar page is generated
+#  entirely from this file, and the Score Board is counted from it.
+#
+#  - date:     YYYY-MM-DD
+#  - main:     presenter name
+#  - opponent: discussant name (leave blank or "-" if none)
+#  - title:    paper title (leave blank if not decided yet → shown as "TBD")
+#  - venue:    optional, e.g. "USENIX Security '25"
+#  - link:     optional, URL of the paper
+#  - slides:   optional, URL or /files/... path of the slides
+#
+#  Order does not matter; the page sorts sessions by date.
+# =============================================================
+
+sessions:
+  - date: 2026-12-07
+    main: "Priyodarshinee Moitra"
+    opponent: "Yunseo Cho"
+    title: ""
+
+  - date: 2026-12-14
+    main: "Yunseo Cho"
+    opponent: "Junyong Ko"
+    title: ""
+
+  - date: 2026-12-21
+    main: "Junyong Ko"
+    opponent: "Chaeyoon Kim"
+    title: ""
+
+  - date: 2026-12-28
+    main: "Chaeyoon Kim"
+    opponent: "Gahyun Cho"
+    title: ""
+
+  - date: 2027-01-04
+    main: "Gahyun Cho"
+    opponent: "Joonyoung Jeong"
+    title: ""
+
+  - date: 2027-01-11
+    main: "Joonyoung Jeong"
+    opponent: "Priyodarshinee Moitra"
+    title: ""

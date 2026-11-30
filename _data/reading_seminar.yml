@@ -14,32 +14,32 @@
 # =============================================================
 
 sessions:
-  - date: 2026-12-07
+  - date: 2026-12-29
     main: "Priyodarshinee Moitra"
-    opponent: "Yunseo Cho"
+    opponent: "-"
     title: ""
 
-  - date: 2026-12-14
-    main: "Yunseo Cho"
-    opponent: "Junyong Ko"
-    title: ""
-
-  - date: 2026-12-21
+  - date: 2027-01-05
     main: "Junyong Ko"
-    opponent: "Chaeyoon Kim"
+    opponent: "-"
     title: ""
 
-  - date: 2026-12-28
+  - date: 2027-01-12
     main: "Chaeyoon Kim"
-    opponent: "Gahyun Cho"
+    opponent: "-"
     title: ""
 
-  - date: 2027-01-04
-    main: "Gahyun Cho"
-    opponent: "Joonyoung Jeong"
+  - date: 2027-01-19
+    main: "Yunseo Cho"
+    opponent: "-"
     title: ""
 
-  - date: 2027-01-11
+  - date: 2027-01-26
     main: "Joonyoung Jeong"
-    opponent: "Priyodarshinee Moitra"
+    opponent: "-"
+    title: ""
+
+  - date: 2027-02-02
+    main: "Gahyun Cho"
+    opponent: "-"
     title: ""

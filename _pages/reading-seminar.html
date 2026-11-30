@@ -8,35 +8,12 @@ description: "Reading seminar schedule of the Cyber Threat Intelligence Lab."
 
 {%- comment -%}
   Data lives in _data/reading_seminar.yml — edit that file to update the schedule.
-  The Score Board below is counted automatically from the same list.
+  The Score Board is counted in the browser from the Schedule table below,
+  using the visitor's current date: only sessions on or before today are counted,
+  so the numbers stay up to date without rebuilding the site.
 {%- endcomment -%}
 
 {% assign sessions = site.data.reading_seminar.sessions | sort: "date" %}
-
-{%- comment -%} ---------- collect every name that appears ---------- {%- endcomment -%}
-{% assign names = "" | split: "" %}
-{% for s in sessions %}
-  {% if s.main and s.main != "" and s.main != "-" %}{% assign names = names | push: s.main %}{% endif %}
-  {% if s.opponent and s.opponent != "" and s.opponent != "-" %}{% assign names = names | push: s.opponent %}{% endif %}
-{% endfor %}
-{% assign names = names | uniq %}
-
-{%- comment -%}
-  ---------- count Main / Opponent per person ----------
-  Each row is encoded as a sortable string "<9999-main>|<9999-opp>|name|main|opp"
-  so that a plain string sort gives: most Main first, then most Opponent, then name.
-{%- endcomment -%}
-{% assign rows = "" | split: "" %}
-{% for n in names %}
-  {% assign mc = 0 %}{% assign oc = 0 %}
-  {% for s in sessions %}
-    {% if s.main == n %}{% assign mc = mc | plus: 1 %}{% endif %}
-    {% if s.opponent == n %}{% assign oc = oc | plus: 1 %}{% endif %}
-  {% endfor %}
-  {% capture key %}{{ 9999 | minus: mc }}|{{ 9999 | minus: oc }}|{{ n }}|{{ mc }}|{{ oc }}{% endcapture %}
-  {% assign rows = rows | push: key %}
-{% endfor %}
-{% assign rows = rows | sort %}
 
 <style>
   .rs-table { width: 100%; border-collapse: collapse; font-size: 0.94rem; }
@@ -55,8 +32,8 @@ description: "Reading seminar schedule of the Cyber Threat Intelligence Lab."
               background: #17a2ad; color: #fff; font-size: 0.72rem; font-weight: 700; vertical-align: 1px; }
   .rs-board { max-width: 520px; }
   .rs-scroll { overflow-x: auto; }
-  .rs-toggle { margin: -8px 0 14px; font-size: 0.88rem; }
-  .rs-toggle label { cursor: pointer; color: #6c757d; }
+  .rs-note { margin: -8px 0 14px; font-size: 0.88rem; color: #6c757d; }
+  .rs-toggle label { cursor: pointer; }
   #rs-list.hide-past tr.past { display: none; }
   @media (max-width: 640px) {
     .rs-table th, .rs-table td { padding: 9px 8px; font-size: 0.88rem; }
@@ -65,26 +42,18 @@ description: "Reading seminar schedule of the Cyber Threat Intelligence Lab."
 </style>
 
 <h2 class="block">Score Board</h2>
-{% if rows.size > 0 %}
-  <div class="rs-scroll">
-    <table class="rs-table rs-board">
-      <thead>
-        <tr><th>Name</th><th class="num">Main</th><th class="num">Opponent</th></tr>
-      </thead>
-      <tbody>
-        {% for r in rows %}
-          {% assign f = r | split: "|" %}
-          <tr><td>{{ f[2] }}</td><td class="num">{{ f[3] }}</td><td class="num">{{ f[4] }}</td></tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
-{% else %}
-  <p class="tbd">No sessions yet.</p>
-{% endif %}
+<p class="rs-note" id="rs-board-note">Counted up to today.</p>
+<div class="rs-scroll">
+  <table class="rs-table rs-board" id="rs-board">
+    <thead>
+      <tr><th>Name</th><th class="num">Main</th><th class="num">Opponent</th></tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+</div>
 
 <h2 class="block">Schedule</h2>
-<p class="rs-toggle"><label><input type="checkbox" id="rs-hide-past"> Hide past sessions</label></p>
+<p class="rs-note rs-toggle"><label><input type="checkbox" id="rs-hide-past"> Hide past sessions</label></p>
 <div class="rs-scroll">
   <table class="rs-table" id="rs-list">
     <thead>
@@ -92,10 +61,14 @@ description: "Reading seminar schedule of the Cyber Threat Intelligence Lab."
     </thead>
     <tbody>
       {% for s in sessions %}
-        <tr data-date="{{ s.date | date: '%Y-%m-%d' }}">
+        {% assign opp = s.opponent | default: "" | strip %}
+        {% if opp == "-" %}{% assign opp = "" %}{% endif %}
+        <tr data-date="{{ s.date | date: '%Y-%m-%d' }}"
+            data-main="{{ s.main | default: '' | strip | escape }}"
+            data-opponent="{{ opp | escape }}">
           <td class="date">{{ s.date | date: "%y.%-m.%-d" }}</td>
           <td class="who">{{ s.main }}</td>
-          <td class="who">{% if s.opponent and s.opponent != "" and s.opponent != "-" %}{{ s.opponent }}{% else %}<span class="none">-</span>{% endif %}</td>
+          <td class="who">{% if opp != "" %}{{ opp }}{% else %}<span class="none">-</span>{% endif %}</td>
           <td>
             {% if s.title and s.title != "" %}
               {% if s.link and s.link != "" %}<a href="{{ s.link }}">{{ s.title }}</a>{% else %}{{ s.title }}{% endif %}
@@ -114,16 +87,50 @@ description: "Reading seminar schedule of the Cyber Threat Intelligence Lab."
 </div>
 
 <script>
-  // Dim past sessions and highlight the next one (based on the visitor's current date).
   (function () {
     var d = new Date();
-    var today = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    var pad = function (n) { return String(n).padStart(2, '0'); };
+    var today = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+
     var table = document.getElementById('rs-list');
     if (!table) return;
+    var rows = table.querySelectorAll('tbody tr');
+
+    // ---------- Score Board: count sessions held on or before today ----------
+    // Everyone on the schedule is listed, so members whose turn hasn't come yet show 0.
+    var stats = {}, order = [];
+    function person(name) {
+      if (!stats[name]) { stats[name] = { name: name, main: 0, opp: 0 }; order.push(name); }
+      return stats[name];
+    }
+    rows.forEach(function (tr) {
+      var done = tr.getAttribute('data-date') <= today;
+      var m = tr.getAttribute('data-main'), o = tr.getAttribute('data-opponent');
+      if (m) { var pm = person(m); if (done) pm.main++; }
+      if (o) { var po = person(o); if (done) po.opp++; }
+    });
+    var list = order.map(function (n) { return stats[n]; });
+    list.sort(function (a, b) {
+      return (b.main - a.main) || (b.opp - a.opp) || a.name.localeCompare(b.name);
+    });
+    var body = document.querySelector('#rs-board tbody');
+    list.forEach(function (p) {
+      var tr = document.createElement('tr');
+      [p.name, p.main, p.opp].forEach(function (v, i) {
+        var td = document.createElement('td');
+        if (i > 0) td.className = 'num';
+        td.textContent = v;
+        tr.appendChild(td);
+      });
+      body.appendChild(tr);
+    });
+    var note = document.getElementById('rs-board-note');
+    if (note) note.textContent = 'Counted up to today (' + d.getFullYear() % 100 + '.' + (d.getMonth() + 1) + '.' + d.getDate() + ').';
+
+    // ---------- Schedule: dim past sessions, highlight the next one ----------
     var marked = false;
-    table.querySelectorAll('tbody tr').forEach(function (tr) {
-      var date = tr.getAttribute('data-date');
-      if (date < today) {
+    rows.forEach(function (tr) {
+      if (tr.getAttribute('data-date') < today) {
         tr.classList.add('past');
       } else if (!marked) {
         tr.classList.add('next');

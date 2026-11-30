@@ -11,5 +11,8 @@ main:
   - title: "Publications"
     url: /publications/
 
+  - title: "Reading Seminar"
+    url: /reading-seminar/
+    
   - title: "Contact"
     url: /contact/
